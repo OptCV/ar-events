@@ -72,7 +72,7 @@ test('test build: editor → ready GLB + USDZ → public test page without signi
   await expect(page.getByTestId('test-on-device').getByRole('button', { name: 'Build the latest draft' })).toBeEnabled();
 });
 
-test('test page on phones: iPhone gets Quick Look with the main button as its banner (tap opens the link); Android needs HTTPS for Scene Viewer', async ({ page, request, browser }) => {
+test('test page on phones: iPhone gets Quick Look with the main button as its banner (tap opens the link); Android floor gets the WebXR viewer with Scene Viewer as fallback (ADR-040)', async ({ page, request, browser }) => {
   test.setTimeout(150_000);
   await verifiedSignedIn(page, request, 'p5phone');
   const link = await buildFloorScene(page);
@@ -101,12 +101,46 @@ test('test page on phones: iPhone gets Quick Look with the main button as its ba
   await expect(ios.page).toHaveURL('https://example.com/shop');
   await ios.ctx.close();
 
-  // Android floor: Scene Viewer needs HTTPS for the file and the fallback page; locally (http) it is explained.
+  // Android floor (ADR-040): the WebXR plane viewer. Without AR sessions (this desktop-class browser) it explains why
+  // and shows the 3D preview; Scene Viewer is not offered over http (it needs HTTPS for the file and the fallback page).
   const android = await stranger(browser, PHONES.android);
   await android.page.goto(link);
-  await expect(android.page.getByTestId('test-page')).toContainText('AR viewers can only open files from an HTTPS site.');
+  const viewer = android.page.getByTestId('xr-viewer');
+  await expect(viewer).toHaveAttribute('data-viewer', 'webxr-plane');
+  await expect(viewer).toHaveAttribute('data-mode', 'floor');
+  await expect(viewer).toHaveAttribute('data-phase', 'unsupported', { timeout: 15_000 });
+  await expect(viewer).not.toContainText('WebXR Incubations'); // no flags are needed for floor/wall
+  await expect(viewer.getByTestId('model-preview')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
+  await expect(viewer.getByTestId('scene-viewer-fallback')).toHaveCount(0);
   await expect(android.page.getByTestId('page-link')).toHaveText(['Shop now', 'Send email']);
   await android.ctx.close();
+
+  // The Scene Viewer fallback needs this page itself on HTTPS: checked on the dev Worker (REMOTE-VIEW-IN-AR).
+
+  // AR supported: "View in AR" asks for an immersive-ar session with hit-test (required) and DOM overlay (optional);
+  // a refusal is explained and the button comes back.
+  const xr = await stranger(browser, PHONES.android);
+  await xr.page.addInitScript(() => {
+    Object.defineProperty(navigator, 'xr', {
+      configurable: true,
+      value: {
+        isSessionSupported: async (m: string) => m === 'immersive-ar',
+        requestSession: (m: string, init: { requiredFeatures?: string[]; optionalFeatures?: string[] }) => {
+          (window as unknown as { __xrRequest: unknown }).__xrRequest = { m, required: init.requiredFeatures, optional: init.optionalFeatures };
+          return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+        },
+      },
+    });
+  });
+  await xr.page.goto(link);
+  const v = xr.page.getByTestId('xr-viewer');
+  await expect(v).toHaveAttribute('data-phase', 'ready', { timeout: 15_000 });
+  await expect(v.getByTestId('xr-start')).toHaveText('View in AR');
+  await v.getByTestId('xr-start').click();
+  await expect(v).toContainText('Camera or AR permission was denied.');
+  await expect(v.getByTestId('xr-start')).toBeEnabled();
+  expect(await xr.page.evaluate(() => (window as unknown as { __xrRequest: unknown }).__xrRequest)).toEqual({ m: 'immersive-ar', required: ['hit-test'], optional: ['dom-overlay'] });
+  await xr.ctx.close();
 });
 
 test('Android image placement: the WebXR viewer checks AR support, explains when it is missing (3D preview instead) and reports start errors', async ({ page, request, browser }) => {

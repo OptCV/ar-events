@@ -27,7 +27,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { AssetRole } from '@ar-creator/schema';
-import { RUNTIMES } from '@ar-creator/platform-launch/runtime';
+import { OUTPUT_RUNTIMES } from '@ar-creator/platform-launch/runtime';
 import { user } from './auth.ts';
 
 type NonEmpty = [string, ...string[]];
@@ -54,7 +54,7 @@ export const derivativeTypeEnum = pgEnum('derivative_type', ['image_object_glb',
 export const outputStateEnum = pgEnum('output_state', ['pending', 'ready', 'failed']);
 export const jobTypeEnum = pgEnum('job_type', ['validate_asset', 'convert_image_to_ar', 'compile_revision', 'publish_revision']);
 export const jobStateEnum = pgEnum('job_state', ['queued', 'running', 'succeeded', 'failed', 'cancelled']);
-export const runtimeEnum = pgEnum('runtime', tuple(RUNTIMES));
+export const runtimeEnum = pgEnum('runtime', tuple(OUTPUT_RUNTIMES));
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

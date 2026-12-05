@@ -35,23 +35,25 @@ test('compatibility: per-viewer routes for the main button, links and behaviours
   await page.getByTestId('inspector').getByLabel('On tap').selectOption({ label: 'Show or hide “Box”' });
   await expect(page.getByTestId('save-status')).toHaveText('All changes saved');
 
-  // Columns are the two viewers of floor placement.
-  await expect(compat.locator('thead th')).toHaveText(['In this scene', 'iPhone and iPad (Quick Look)', 'Android (Scene Viewer)']);
+  // Columns are the two viewers of floor placement (Android: WebXR since ADR-040).
+  await expect(compat.locator('thead th')).toHaveText(['In this scene', 'iPhone and iPad (Quick Look)', 'Android (WebXR)']);
   await expect(compat.getByTestId('compat-feature-shape')).toContainText('Planned, not yet device-tested');
   await expect(compat.getByTestId('compat-feature-primary_cta')).toBeVisible();
   await expect(compat.getByTestId('compat-feature-additional_links')).toBeVisible();
   const rows = compat.getByTestId('compat-action');
   await expect(rows.nth(0).locator('td').nth(0)).toContainText('Main button (Quick Look banner)');
   await expect(rows.nth(0).locator('td').nth(0)).toContainText('Experience page');
-  await expect(rows.nth(0).locator('td').nth(1)).toContainText('Main button (Scene Viewer link)');
+  await expect(rows.nth(0).locator('td').nth(1)).toContainText('On-screen button');
+  await expect(rows.nth(0).locator('td').nth(1)).not.toContainText('experimental');
   await expect(rows.nth(1).locator('td').nth(0)).toHaveText('Experience page');
   await expect(rows.nth(2).locator('td').nth(0)).toHaveText('Not availableQuick Look cannot show or hide objects on request.');
-  await expect(rows.nth(2).locator('td').nth(1)).toContainText('Scene Viewer cannot show or hide objects on request.');
+  await expect(rows.nth(2).locator('td').nth(1)).toContainText('Tap');
 
   // Warnings: in the editor and in the server's publish check (non-blocking).
   const issues = compat.getByTestId('compat-issues');
-  await expect(issues).toContainText('Show or hide “Box” does not work in iPhone and iPad (Quick Look) and Android (Scene Viewer)');
-  await expect(issues).toContainText('Tapping “Box” does nothing in iPhone and iPad (Quick Look) and Android (Scene Viewer); the action is not available there.');
+  await expect(issues).toContainText('Show or hide “Box” does not work in iPhone and iPad (Quick Look):');
+  await expect(issues).toContainText('Tapping “Box” does nothing in iPhone and iPad (Quick Look); the action is not available there.');
+  await expect(issues).not.toContainText('Android');
   await expect(page.getByTestId('readiness')).toHaveText('Ready to publish (publishing arrives in a later milestone).');
   await expect(page.getByRole('complementary')).toContainText('Tapping “Box” does nothing');
 

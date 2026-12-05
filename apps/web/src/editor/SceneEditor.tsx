@@ -19,6 +19,7 @@ import { DRAWN_KINDS, KIND_LABEL, effectivelyVisible, formatSize, nodeLabel, set
 import { LIMITS, cleanTransform, duplicateNode, eulerDegFromQuat, isUniform, quatFromEulerDeg } from './transforms.ts';
 import type { AlignKind, NodeStats, Tool, ViewportApi } from './Viewport.tsx';
 import styles from './Editor.module.css';
+import { androidRuntime } from '@ar-creator/platform-launch';
 
 /** three.js loads only with the editor viewport (keeps it out of the main bundle). */
 const Viewport = lazy(() => import('./Viewport.tsx'));
@@ -615,7 +616,7 @@ const FEATURE_OF: Partial<Record<SceneNode['kind'], Feature>> = { 'image-object'
 const RUNTIME_LABEL = [
   ['ios_quicklook_floor', 'iPhone, iPad (Quick Look)'],
   ['android_webxr_image', 'Android image tracking'],
-  ['android_scene_viewer_floor', 'Android Scene Viewer'],
+  [androidRuntime('floor'), androidRuntime('floor') === 'android_webxr_floor' ? 'Android floor/wall (WebXR)' : 'Android Scene Viewer'],
 ] as const;
 
 /** How this kind of object is planned to appear in each AR viewer (capability registry: planning, not device-verified). */

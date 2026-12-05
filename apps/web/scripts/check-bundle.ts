@@ -18,6 +18,7 @@ const BUDGETS_KB: Record<string, { entry: string; kb: number; note: string }> = 
   editor: { entry: 'src/experiences/ExperiencePage.tsx', kb: 210, note: 'the experience editor' },
   '3D preview': { entry: 'src/imageObjects/ModelPreview.tsx', kb: 345, note: 'lazy: three.js + GLTFLoader' },
   'image viewer': { entry: 'src/builds/xr/ImageViewer.tsx', kb: 360, note: 'lazy: Android WebXR image tracking' },
+  'plane viewer': { entry: 'src/builds/xr/PlaneViewer.tsx', kb: 360, note: 'lazy: Android WebXR floor/wall (ADR-040)' },
 };
 
 execFileSync('npx', ['vite', 'build'], { cwd: new URL('..', import.meta.url), env: { ...process.env, BUNDLE_MANIFEST: '1' }, stdio: 'ignore', shell: true });

@@ -12,6 +12,8 @@ export const AR_TAP_RUNTIMES = [
   'android_webxr_image',
   'android_scene_viewer_floor',
   'android_scene_viewer_wall',
+  'android_webxr_floor',
+  'android_webxr_wall',
 ] as const;
 
 export const AnalyticsEventInput = z.discriminatedUnion('event', [

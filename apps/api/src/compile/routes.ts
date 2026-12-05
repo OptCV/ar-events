@@ -21,6 +21,7 @@ import {
   type TestBuildResponse,
 } from '@ar-creator/contracts';
 import { buttonLabel, pagePlan, planInteractions } from '@ar-creator/capabilities';
+import { androidRuntime } from '@ar-creator/platform-launch';
 import { schema, type Database } from '@ar-creator/db';
 import { DraftExperienceScene, ExperienceScene } from '@ar-creator/schema';
 import type { AppEnv } from '../app.ts';
@@ -223,7 +224,7 @@ async function viewerBody(
     const [t] = await db.select({ id: assets.id, sha256: assets.sha256 }).from(assets).where(eq(assets.id, scene.placement.trackingTargetAssetId)).limit(1);
     if (t?.sha256) tracking = { widthMeters: scene.placement.physicalWidthMeters, imageUrl: (await signAssetUrl(key, origin, { id: t.id, sha256: t.sha256 }, ttl, Date.now(), 'asset')).url };
   }
-  const plan = planInteractions(scene, runtimeFor('android', scene.placement.mode));
+  const plan = planInteractions(scene, androidRuntime(scene.placement.mode)); // the viewer runtime (ADR-040)
   const hrefOf = (a: (typeof scene.actions)[number]) => (a.type === 'open-url' ? a.url : a.type === 'mailto' ? `mailto:${a.address}` : a.type === 'tel' ? `tel:${a.number.replace(/[\s()-]/g, '')}` : null);
   const byId = new Map(scene.actions.map((a) => [a.id, a]));
   const links = pagePlan(scene).map((p) => ({ label: p.label, href: hrefOf(byId.get(p.actionId)!) ?? '', primary: p.primary }));

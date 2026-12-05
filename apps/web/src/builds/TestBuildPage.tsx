@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router';
-import { buildQuickLookHref, buildSceneViewerIntent, detectOs, onQuickLookTap, type DeviceEnv } from '@ar-creator/platform-launch';
+import { ANDROID_PLANE_VIEWER, buildQuickLookHref, buildSceneViewerIntent, detectOs, onQuickLookTap, type DeviceEnv } from '@ar-creator/platform-launch';
 import type { TestBuildResponse } from '@ar-creator/contracts';
 import { ApiRequestError } from '../api/client.ts';
 import { cx } from '../components/cx.ts';
@@ -14,6 +14,8 @@ import styles from './Builds.module.css';
 const ModelPreview = lazy(() => import('../imageObjects/ModelPreview.tsx'));
 /** three.js + WebXR load only for Android image placement. */
 const ImageViewer = lazy(() => import('./xr/ImageViewer.tsx'));
+/** Android floor/wall (ADR-040): WebXR hit-test viewer; Scene Viewer remains its fallback. */
+const PlaneViewer = lazy(() => import('./xr/PlaneViewer.tsx'));
 /** Quick Look opens only from `<a rel="ar">` whose first child is an image. */
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -197,20 +199,35 @@ function Launch({ t, env, track }: { t: TestBuildResponse; env: DeviceEnv; track
       );
     }
     if (!t.glbUrl) return <Alert tone="error">The Android file could not be made: {t.unavailable.android ?? 'unknown reason'}</Alert>;
+    const mode = t.placementMode;
     const fallback = new URL(window.location.href);
     fallback.searchParams.set('ar', 'unavailable');
     let href: string | null = null;
     try {
-      href = buildSceneViewerIntent({ placement: t.placementMode, fileUrl: t.glbUrl, browserFallbackUrl: fallback.href, title: t.name, ...(t.primary ? { link: t.primary.url } : {}) });
+      href = buildSceneViewerIntent({ placement: mode, fileUrl: t.glbUrl, browserFallbackUrl: fallback.href, title: t.name, ...(t.primary ? { link: t.primary.url } : {}) });
     } catch {
       href = null;
     }
-    if (!href) return <Alert tone="error">AR viewers can only open files from an HTTPS site.</Alert>;
-    return (
-      <a href={href} className={cx(formStyles.button, styles.launch)} data-testid="launch" data-viewer="scene-viewer" onClick={() => track?.({ event: 'ar_tap', detail: `android_scene_viewer_${t.placementMode as 'floor' | 'wall'}` })}>
-        View in AR
+    const sceneViewer = href ? (
+      <a
+        href={href}
+        className={cx(formStyles.button, ANDROID_PLANE_VIEWER === 'webxr' ? formStyles.secondary : styles.launch)}
+        data-testid={ANDROID_PLANE_VIEWER === 'webxr' ? 'scene-viewer-fallback' : 'launch'}
+        data-viewer="scene-viewer"
+        onClick={() => track?.({ event: 'ar_tap', detail: `android_scene_viewer_${mode}` })}
+      >
+        {ANDROID_PLANE_VIEWER === 'webxr' ? 'Try Google Scene Viewer instead' : 'View in AR'}
       </a>
-    );
+    ) : null;
+    if (ANDROID_PLANE_VIEWER === 'webxr') {
+      return (
+        <Suspense fallback={<p role="status">Loading the AR viewer…</p>}>
+          <PlaneViewer t={t} mode={mode} {...(track ? { track } : {})} fallback={sceneViewer} />
+        </Suspense>
+      );
+    }
+    if (!sceneViewer) return <Alert tone="error">AR viewers can only open files from an HTTPS site.</Alert>;
+    return sceneViewer;
   }
   return (
     <div className={styles.desktop} data-testid="desktop">

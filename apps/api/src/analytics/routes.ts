@@ -71,7 +71,7 @@ export function analyticsRoutes() {
         out.totals.arTaps += r0.count;
         d.arTaps += r0.count;
         if (r0.detail.startsWith('ios_')) out.arTaps.quickLook += r0.count;
-        else if (r0.detail === 'android_webxr_image') out.arTaps.webxr += r0.count;
+        else if (r0.detail.startsWith('android_webxr_')) out.arTaps.webxr += r0.count;
         else out.arTaps.sceneViewer += r0.count;
       } else {
         out.totals.linkTaps += r0.count;

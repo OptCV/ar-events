@@ -165,6 +165,7 @@ Phases 0–6 are built and on the dev edge. Phase 7 hardens what visitors and cr
 
 | Milestone | Scope | Status |
 |---|---|---|
+| ADR-040 (owner request, 2026-12-05) | Android floor/wall switched to a WebXR hit-test viewer (Scene Viewer as fallback), one switch to revert; library View in AR included | **Done locally**; deploy and device checks pending |
 | M21 Asset robustness | HTTP `Range` on signed reads (outputs, assets, derivatives: 206 / 416, `Accept-Ranges`); scheduled sweep of expired/rejected upload slots and their R2 objects; ICC → sRGB when preparing textures | **Done locally** (ADR-039); deploy pending |
 | M22 Experience management | Duplicate an experience; delete with a published guard (unpublish first) and full cleanup of builds/outputs; dashboard sort/search | Not started |
 | M23 Code quality | ESLint (typescript-eslint, react-hooks) + Prettier with the repo's style; `npm run check`; fix findings | Not started |

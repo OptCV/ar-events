@@ -33,9 +33,11 @@ export interface CapabilityEntry {
   lastDeviceVerified?: { device: string; os: string; viewer: string; date: string };
 }
 
+/** android_image = the WebXR viewers (image tracking and, ADR-040, floor/wall hit-test); android_sv = Scene Viewer. */
 type Row = Record<'ios' | 'android_image' | 'android_sv', CapabilityEntry>;
 const IOS_RUNTIMES: Runtime[] = ['ios_quicklook_image', 'ios_quicklook_floor', 'ios_quicklook_wall'];
 const SV_RUNTIMES: Runtime[] = ['android_scene_viewer_floor', 'android_scene_viewer_wall'];
+const PLANE_XR_RUNTIMES: Runtime[] = ['android_webxr_floor', 'android_webxr_wall'];
 
 const LANDING = 'Shown on the experience page; the native viewer cannot display it.';
 
@@ -81,9 +83,9 @@ const TABLE: Record<Feature, Row> = {
     android_sv: { status: 'fallback_page', fallback: 'landing_page', message: LANDING },
   },
   hotspots: {
-    ios: { status: 'fallback_page', fallback: 'landing_page', message: 'This hotspot is interactive in Android image-tracking mode. On iOS and Android Scene Viewer, its link appears on the experience page.' },
+    ios: { status: 'fallback_page', fallback: 'landing_page', message: 'This hotspot is interactive in Android AR (WebXR). On iOS and Android Scene Viewer, its link appears on the experience page.' },
     android_image: { status: 'experimental', message: 'Three.js raycast action (feature-tested).' },
-    android_sv: { status: 'fallback_page', fallback: 'landing_page', message: 'This hotspot is interactive in Android image-tracking mode. On iOS and Android Scene Viewer, its link appears on the experience page.' },
+    android_sv: { status: 'fallback_page', fallback: 'landing_page', message: 'This hotspot is interactive in Android AR (WebXR). On iOS and Android Scene Viewer, its link appears on the experience page.' },
   },
   html_overlay: {
     ios: { status: 'unsupported', fallback: 'landing_page', message: 'Quick Look cannot show custom HTML in AR.' },
@@ -118,7 +120,11 @@ export function capability(feature: Feature, runtime: Runtime): CapabilityEntry 
   if (feature === 'image_target_recognition' && !runtime.endsWith('_image')) {
     return { status: 'unsupported', fallback: 'disabled', message: 'Not used in floor/wall placement.' };
   }
-  return TABLE[feature][column(runtime)];
+  const entry = TABLE[feature][column(runtime)];
+  // WebXR floor/wall (ADR-040) uses only shipped Chrome features (hit-test, DOM overlay): what is "experimental" for
+  // image tracking is "verify" (planned, not yet device-tested) there.
+  if (PLANE_XR_RUNTIMES.includes(runtime) && entry.status === 'experimental') return { ...entry, status: 'verify' };
+  return entry;
 }
 
 export interface CompatIssue {

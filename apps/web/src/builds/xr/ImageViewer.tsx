@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { AnimationMixer, Clock, Color, HemisphereLight, LoopOnce, Mesh, MeshStandardMaterial, PerspectiveCamera, Raycaster, Scene, SphereGeometry, Group, WebGLRenderer, type Object3D } from 'three';
+import { WebGLRenderer } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { FLAG_HELP, ImageAnchorTracker, buildSessionInit, describeStartError, preflight, resolveImageTrackingApi, type PreflightResult, type SessionLike, type TrackingStatus } from '@ar-creator/webxr-image';
 import type { TestBuildResponse } from '@ar-creator/contracts';
 import { Alert } from '../../components/form/Alert.tsx';
 import formStyles from '../../components/form/Form.module.css';
 import { cx } from '../../components/cx.ts';
-import { effectOf, findClip, overlayButtons, tapTarget } from './interactions.ts';
+import { overlayButtons } from './interactions.ts';
+import { buildXrScene, tapController } from './xrScene.ts';
 import { linkKind, type Track } from '../track.ts';
 import styles from './ImageViewer.module.css';
 
@@ -135,60 +136,16 @@ export default function ImageViewer({ t, track }: { t: TestBuildResponse; track?
       // Scores are advisory; tracking may still work.
     }
 
-    const scene = new Scene();
-    const camera = new PerspectiveCamera();
-    scene.add(new HemisphereLight(0xffffff, 0x888888, 2.5));
-    const anchor = new Group();
-    anchor.matrixAutoUpdate = false;
-    anchor.visible = false;
-    const root = gltf.current!.scene;
-    anchor.add(root);
-    scene.add(anchor);
-    // Hotspots: the GLB has an empty node there; the viewer draws the marker (and taps find the hotspot by name).
-    for (const id of t.xr.hotspots) {
-      const node = root.getObjectByName(id);
-      if (node) node.add(Object.assign(new Mesh(new SphereGeometry(0.02, 24, 12), new MeshStandardMaterial({ color: new Color('#215cc5'), emissive: new Color('#0b2a66') })), { name: `${id}__marker` }));
-    }
-    const mixer = new AnimationMixer(root);
-    const clock = new Clock();
-    const clips = gltf.current!.animations.map((a) => ({ name: a.name, targets: a.tracks.map((tr) => tr.name.split('.')[0]!) }));
-
-    const apply = (actionId: string) => {
-      const fx = effectOf(actionId, t.xr);
-      if (!fx) return;
-      if (fx.kind === 'navigate') {
-        track?.({ event: 'link_tap', detail: linkKind(fx.href) });
-        navigateTo = fx.href;
-        return end(null);
-      }
-      const target = root.getObjectByName(fx.nodeId);
-      if (!target) return setNote('That object is hidden in this build.');
-      if (fx.kind === 'toggle') {
-        target.visible = !target.visible;
-        return;
-      }
-      const subtree = new Set<string>();
-      target.traverse((o) => subtree.add(o.name));
-      const i = findClip(clips, fx.clip, subtree);
-      if (i === null) return setNote(`The animation “${fx.clip}” is not in this model.`);
-      const action = mixer.clipAction(gltf.current!.animations[i]!);
-      action.reset().setLoop(LoopOnce, 1).play();
-    };
-
-    // Screen taps arrive as XR "select" events (taps on the overlay buttons are excluded via beforexrselect).
-    const controller = renderer.xr.getController(0);
-    scene.add(controller);
-    const ray = new Raycaster();
-    controller.addEventListener('select', () => {
-      if (!anchor.visible) return;
-      ray.setFromXRController(controller as unknown as Parameters<Raycaster['setFromXRController']>[0]);
-      const hit = ray.intersectObject(anchor, true).find((h) => shown(h.object));
-      if (!hit) return;
-      const chain: string[] = [];
-      for (let o: Object3D | null = hit.object; o; o = o.parent) if (o.name) chain.push(o.name.replace(/__marker$/, ''));
-      const target = tapTarget(chain, t.xr);
-      if (target) apply(target.actionId);
+    const xs = buildXrScene(renderer, gltf.current!, t.xr, {
+      navigate: (href) => {
+        track?.({ event: 'link_tap', detail: linkKind(href) });
+        navigateTo = href;
+        end(null);
+      },
+      note: setNote,
     });
+    const { scene, camera, anchor, apply } = xs;
+    tapController(renderer).addEventListener('select', () => void xs.tap());
     overlayTap.current = apply;
     overlayExit.current = () => end(null);
 
@@ -202,7 +159,7 @@ export default function ImageViewer({ t, track }: { t: TestBuildResponse; track?
         anchor.matrixWorldNeedsUpdate = true;
       }
       anchor.visible = u.visible;
-      mixer.update(clock.getDelta());
+      xs.update();
       renderer.render(scene, camera);
     });
   }
@@ -262,9 +219,4 @@ export default function ImageViewer({ t, track }: { t: TestBuildResponse; track?
       </div>
     </div>
   );
-}
-
-function shown(o: Object3D | null): boolean {
-  for (; o; o = o.parent) if (!o.visible) return false;
-  return true;
 }

@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { Suspense, lazy, useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import { detectOs, viewInAr, type DeviceEnv } from '@ar-creator/platform-launch';
+import { ANDROID_PLANE_VIEWER, detectOs, viewInAr, type DeviceEnv } from '@ar-creator/platform-launch';
 import type { ConversionSummary } from '@ar-creator/contracts';
 import { cx } from '../components/cx.ts';
 import { Alert } from '../components/form/Alert.tsx';
@@ -12,6 +12,9 @@ import styles from './ImageObjects.module.css';
  * transparent pixel; the cube icon is drawn by CSS (mask + currentColor) so it follows the button's theme colours.
  */
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/** Android floor (ADR-040): the WebXR plane viewer, loaded only on Android. */
+const PlaneViewer = lazy(() => import('../builds/xr/PlaneViewer.tsx'));
+const NO_INTERACTIONS = { actions: [], taps: {}, hotspots: [], primaryActionId: null };
 
 function deviceEnv(): DeviceEnv {
   const os = detectOs(navigator.userAgent, navigator.maxTouchPoints);
@@ -27,7 +30,7 @@ const UNAVAILABLE: Record<string, string> = {
   'missing-file': 'The file for this phone is not ready.',
 };
 
-/** "View in AR" for a finished conversion: Quick Look on iOS, Scene Viewer (floor) on Android (ADR-026). */
+/** "View in AR" for a finished conversion: Quick Look on iOS (ADR-026); on Android the WebXR floor viewer with Scene Viewer as fallback (ADR-040). */
 export function ViewInAr({ conversion: c, title }: { conversion: ConversionSummary; title: string }) {
   const [params] = useSearchParams();
   const env = useMemo(deviceEnv, []);
@@ -37,6 +40,27 @@ export function ViewInAr({ conversion: c, title }: { conversion: ConversionSumma
     fallbackUrl: fallbackUrl(),
     title,
   });
+  const glbUrl = c.outputs.glb?.contentUrl ?? null;
+  if (env.os === 'android' && ANDROID_PLANE_VIEWER === 'webxr' && glbUrl) {
+    return (
+      <div className={styles.viewInAr} data-testid="view-in-ar">
+        {params.get('ar') === 'unavailable' && <Alert tone="error">Scene Viewer could not start on this phone. It needs the Google app and Google Play Services for AR (ARCore).</Alert>}
+        <Suspense fallback={<p role="status">Loading the AR viewer…</p>}>
+          <PlaneViewer
+            t={{ glbUrl, name: title, xr: NO_INTERACTIONS }}
+            mode="floor"
+            fallback={
+              launch.kind === 'scene-viewer' ? (
+                <a className={cx(formStyles.button, formStyles.secondary)} href={launch.href} data-viewer="scene-viewer" data-testid="scene-viewer-fallback">
+                  Try Google Scene Viewer instead
+                </a>
+              ) : null
+            }
+          />
+        </Suspense>
+      </div>
+    );
+  }
   return (
     <div className={styles.viewInAr} data-testid="view-in-ar">
       {params.get('ar') === 'unavailable' && (

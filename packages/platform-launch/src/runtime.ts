@@ -1,7 +1,10 @@
 import type { PlacementMode } from '@ar-creator/schema';
 
-/** Runtime identifiers shared with the capability registry (CAPABILITIES.md). */
-export const RUNTIMES = [
+/**
+ * Build output targets (ADR-007 names; stored in `generated_outputs.runtime`). The Android floor/wall target is the
+ * composed GLB, which both Scene Viewer and the WebXR plane viewer display (ADR-040), so it keeps its name.
+ */
+export const OUTPUT_RUNTIMES = [
   'ios_quicklook_image',
   'ios_quicklook_floor',
   'ios_quicklook_wall',
@@ -9,7 +12,21 @@ export const RUNTIMES = [
   'android_scene_viewer_floor',
   'android_scene_viewer_wall',
 ] as const;
+export type OutputRuntime = (typeof OUTPUT_RUNTIMES)[number];
+
+/** Viewer runtimes shared with the capability registry (CAPABILITIES.md): the output targets + the WebXR plane viewers. */
+export const RUNTIMES = [...OUTPUT_RUNTIMES, 'android_webxr_floor', 'android_webxr_wall'] as const;
 export type Runtime = (typeof RUNTIMES)[number];
+
+/**
+ * Android floor/wall viewer (ADR-040, owner decision 2026-12-05: "for now" WebXR instead of Scene Viewer). The one
+ * switch: set back to 'scene_viewer' to restore ADR-002 routing everywhere (routing, interaction plans, launch page).
+ */
+export const ANDROID_PLANE_VIEWER: 'webxr' | 'scene_viewer' = 'webxr';
+
+/** The viewer runtime that shows a placement on Android. */
+export const androidRuntime = (mode: PlacementMode): Runtime =>
+  mode === 'image' ? 'android_webxr_image' : ANDROID_PLANE_VIEWER === 'webxr' ? `android_webxr_${mode}` : `android_scene_viewer_${mode}`;
 
 export type ResolvedRuntime =
   | { kind: 'native'; runtime: Runtime }
@@ -29,10 +46,10 @@ export interface DeviceEnv {
 }
 
 /**
- * The single, central placement × platform mapping (PLATFORM_ROUTING.md, ADR-002):
- *  image:  iOS → Quick Look image anchor; Android → experimental WebXR (never Scene Viewer)
- *  floor:  iOS → Quick Look horizontal;   Android → Scene Viewer
- *  wall:   iOS → Quick Look vertical;     Android → Scene Viewer + enable_vertical_placement
+ * The single, central placement × platform mapping (PLATFORM_ROUTING.md, ADR-002 as amended by ADR-040):
+ *  image:  iOS → Quick Look image anchor; Android → experimental WebXR image tracking (never Scene Viewer)
+ *  floor:  iOS → Quick Look horizontal;   Android → WebXR hit-test on a horizontal plane (Scene Viewer as fallback)
+ *  wall:   iOS → Quick Look vertical;     Android → WebXR hit-test on a vertical plane (Scene Viewer as fallback)
  */
 export function resolveRuntime(mode: PlacementMode, env: DeviceEnv): ResolvedRuntime {
   if (env.os === 'ios') {
@@ -44,7 +61,7 @@ export function resolveRuntime(mode: PlacementMode, env: DeviceEnv): ResolvedRun
       if (env.webxrImageTracking === false) return { kind: 'preview', reason: 'webxr-image-tracking-unavailable' };
       return { kind: 'native', runtime: 'android_webxr_image' };
     }
-    return { kind: 'native', runtime: mode === 'floor' ? 'android_scene_viewer_floor' : 'android_scene_viewer_wall' };
+    return { kind: 'native', runtime: androidRuntime(mode) };
   }
   return { kind: 'preview', reason: 'desktop' };
 }

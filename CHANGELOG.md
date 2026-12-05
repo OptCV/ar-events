@@ -2,6 +2,11 @@
 
 This changelog records actual specification and implementation changes. Do not claim features are shipped because they are listed in a prompt.
 
+## 2026-12-05 — Android floor/wall placement via WebXR (local, ADR-040)
+
+### Changed
+- Android floor and wall experiences (and the library's View in AR) now open our WebXR viewer: find the floor or a wall, tap to place, interactive objects and on-screen buttons. Google Scene Viewer is offered only when WebXR AR is unavailable. One switch reverts it.
+
 ## 2026-11-24 — Phase 7 Milestone 21: asset robustness (local)
 
 ### Added

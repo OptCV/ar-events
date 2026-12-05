@@ -67,13 +67,20 @@ describe('interaction plan (M13)', () => {
       actions: [...ACTIONS, { id: 'lonely', type: 'toggle-visibility', nodeId: 'box' }],
     });
     expect(interactionIssues(s).map((i) => [i.code, i.message])).toEqual([
-      ['action_unavailable', 'Show or hide “box” does not work in iPhone and iPad (Quick Look) and Android (Scene Viewer): Quick Look cannot show or hide objects on request.'],
-      ['animation_not_on_request', 'Play “Spin” on “model” cannot be started by a tap in iPhone and iPad (Quick Look) and Android (Scene Viewer); the animation plays by itself there.'],
+      // ADR-040: Android floor/wall use WebXR, where taps, show/hide and animations work: only Quick Look is named.
+      ['action_unavailable', 'Show or hide “box” does not work in iPhone and iPad (Quick Look): Quick Look cannot show or hide objects on request.'],
+      ['animation_not_on_request', 'Play “Spin” on “model” cannot be started by a tap in iPhone and iPad (Quick Look); the animation plays by itself there.'],
       ['action_unused', 'Show or hide “box” is not used by any object or hotspot, so it never runs.'],
-      ['tap_not_supported', 'Tapping “box” does nothing in iPhone and iPad (Quick Look) and Android (Scene Viewer); the action is not available there.'],
-      ['tap_not_supported', 'The hotspot “Info pin” is not shown in iPhone and iPad (Quick Look) and Android (Scene Viewer); its link is on the experience page instead.'],
-      ['tap_not_supported', 'Tapping “model” does nothing in iPhone and iPad (Quick Look) and Android (Scene Viewer); the action is not available there.'],
+      ['tap_not_supported', 'Tapping “box” does nothing in iPhone and iPad (Quick Look); the action is not available there.'],
+      ['tap_not_supported', 'The hotspot “Info pin” is not shown in iPhone and iPad (Quick Look); its link is on the experience page instead.'],
+      ['tap_not_supported', 'Tapping “model” does nothing in iPhone and iPad (Quick Look); the action is not available there.'],
     ]);
+    // The WebXR floor viewer runs every action (taps "verify": shipped Chrome features, not yet device-tested); the
+    // Scene Viewer fallback is still planned as before.
+    const xr = planInteractions(s, 'android_webxr_floor');
+    expect(xr.actions.every((a) => a.unavailable === null || a.actionId === 'lonely')).toBe(true);
+    expect(xr.actions.find((a) => a.actionId === 'toggle')!.routes).toEqual([expect.objectContaining({ surface: 'tap', status: 'verify' })]);
+    expect(planInteractions(s, 'android_scene_viewer_floor').actions.find((a) => a.actionId === 'toggle')!.unavailable).toBe('Scene Viewer cannot show or hide objects on request.');
     // Image placement: taps work in WebXR, so only Quick Look is named.
     const img = interactionIssues({ ...s, placement: placement('image') });
     expect(img.find((i) => i.code === 'tap_not_supported')!.message).toBe('Tapping “box” does nothing in iPhone and iPad (Quick Look); the action is not available there.');

@@ -200,8 +200,15 @@ test('image to AR: "View in AR" on phones: Quick Look link on iPhone, HTTPS requ
     await page.getByRole('button', { name: 'Create AR object' }).click();
     await expect(page.getByTestId('io-status')).toHaveText('Your AR object is ready.', { timeout: 90_000 });
 
-    // Over local http the native viewers cannot fetch the files: explained, no button.
-    await expect(page.getByTestId('view-in-ar-unavailable')).toHaveAttribute('data-reason', 'needs-https');
+    // Over local http the native viewers cannot fetch the files: explained, no button. Android (ADR-040) gets the WebXR
+    // floor viewer instead, which explains that this browser has no AR sessions and shows the 3D preview.
+    if (os === 'ios') await expect(page.getByTestId('view-in-ar-unavailable')).toHaveAttribute('data-reason', 'needs-https');
+    else {
+      const viewer = page.getByTestId('view-in-ar').getByTestId('xr-viewer');
+      await expect(viewer).toHaveAttribute('data-viewer', 'webxr-plane');
+      await expect(viewer).toHaveAttribute('data-phase', 'unsupported', { timeout: 15_000 });
+      await expect(viewer.getByTestId('scene-viewer-fallback')).toHaveCount(0);
+    }
     const local = (await page.getByRole('link', { name: /Download (USDZ|GLB)/ }).first().getAttribute('href'))!;
 
     // Served over HTTPS (the dev Worker), the signed URLs are handed to the native viewer unchanged.
@@ -221,10 +228,11 @@ test('image to AR: "View in AR" on phones: Quick Look link on iPhone, HTTPS requ
       const usdz = await page.request.fetch(href.replace('https://ar.example.test', new URL(local).origin), { headers: { cookie: '' } });
       expect(usdz.headers()['content-type']).toBe('model/vnd.usdz+zip'); // the signed USDZ URL, cookieless
     } else {
-      // Scene Viewer also needs an HTTPS fallback page, and this test page is http: still no intent (the intent itself
-      // is covered by viewInAr.test.ts). On the dev Worker both are HTTPS.
+      // Scene Viewer (the fallback) also needs an HTTPS fallback page, and this test page is http: still no intent (the
+      // intent itself is covered by viewInAr.test.ts and REMOTE-VIEW-IN-AR). On the dev Worker both are HTTPS.
       await expect(page.getByTestId('io-status')).toHaveText('Your AR object is ready.');
-      await expect(page.getByTestId('view-in-ar-unavailable')).toHaveAttribute('data-reason', 'needs-https');
+      await expect(page.getByTestId('xr-viewer')).toHaveAttribute('data-viewer', 'webxr-plane');
+      await expect(page.getByTestId('scene-viewer-fallback')).toHaveCount(0);
       // The fallback page explains why Scene Viewer did not start.
       await page.goto(page.url() + '?ar=unavailable');
       await expect(page.getByRole('alert')).toContainText('Scene Viewer could not start on this phone');

@@ -129,8 +129,17 @@ and section 4 passes on both or has a recorded budget decision. Everything else 
 1. In the editor, **Test on device → Make a test build**; wait for "Ready to test on your phones."
 2. Scan the QR code with the phone camera (or open the link). No sign-in is needed; the link works for 24 hours.
 3. iPhone (Safari): **View in AR** → Quick Look. Check anchoring (floor: horizontal; wall: vertical; image: on the printed tracking image at the printed width shown on the page), every object at its editor position and size, text/panels readable, and the main button as Quick Look's banner — tapping it opens the link.
-4. Android floor/wall (Chrome): **View in AR** → Scene Viewer. Same checks; the main button is Scene Viewer's link button. Image placement on Android waits for M17.
+4. Android floor/wall (Chrome): since ADR-040 the WebXR viewer — see "Android floor/wall (WebXR)" below. Scene Viewer is only the fallback.
 5. Record per case: device, OS, viewer, build id (in the URL), what was seen, screenshots.
+
+### Android floor/wall (WebXR hit-test, ADR-040) — AND-FLR-XR-01 / AND-WAL-XR-01
+
+1. Chrome on an ARCore phone, **no flags needed**. Open the test link (or the published page) of a **floor** build, check the three AR checks are ticked, tap **View in AR**.
+2. Expect: "Move your phone slowly to find the floor" → a white ring on the floor → "Tap to place"; a tap places the scene at its real size (measure one object), facing you, every object at its editor position; on-screen buttons for every link (main first); taps on objects run their actions (show/hide, animation, link); hotspots show a blue marker; **Move** lets you place it again; **Exit AR** returns to the page.
+3. **Wall** build: the ring appears only on walls (not the floor), upright; the scene is placed flat against the wall, upright, its front (+Z in the editor) facing you.
+4. On a phone or browser without WebXR AR: the page says why, shows the 3D preview and **Try Google Scene Viewer instead** (record whether Scene Viewer then opens).
+5. Library → an AR object → **View in AR** on Android: the same floor viewer.
+6. Record: device, Android, Chrome version, placement, what was seen (screenshots), placement stability while walking around.
 
 ### Android image placement (WebXR, M17)
 

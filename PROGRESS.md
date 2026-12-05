@@ -347,3 +347,10 @@ Not available yet: lint (ESLint/Prettier not configured), DB migrations, `apps/w
 - Local environment: Docker Desktop had stopped (restarted); the local Postgres volume's role password no longer matched `.env` — reset the LOCAL Docker role to the `.env` value (no remote resource touched).
 - Verified locally: typecheck; Vitest 255; usd:test 102; DB 48; integration 118; Playwright 106 (after one run with 3 transient failures); check:bundle within budgets; deploy dry run. No migration.
 - Next: owner redeploys (Worker + converter image + cron) and runs the remote suite; then M22.
+
+## Session handoff — 2026-12-05 (31) / Claude Code — Android floor/wall via WebXR (ADR-040)
+
+- Owner: "For android users, let's switch the wall placement and floor placement from scene viewer to webxr for now." Done as ADR-040 with one revert switch (`ANDROID_PLANE_VIEWER`); Scene Viewer kept as the fallback; the library's View in AR switched too. M21 (d05a6e5) not yet confirmed deployed by the owner.
+- Built: `PlaneViewer.tsx`, `placement.ts` (+ tests), `xrScene.ts` (shared with ImageViewer), viewer vs output runtimes (`RUNTIMES` / `OUTPUT_RUNTIMES`), plans and editor matrix, analytics names; docs AGENTS/CLAUDE/README/PLATFORM_ROUTING/CAPABILITIES/device checklist.
+- Verified locally: typecheck; Vitest 260; DB 48; integration 118; Playwright 106 (rerun after 7 transient DB failures following a Docker restart); check:bundle (plane viewer 316.5 kB lazy); deploy dry run. No migration.
+- **Unverified:** everything in AR on a phone (placement, orientation, stability, interactions). Next: owner deploys (includes M21) and runs the remote suite (REMOTE-VIEW-IN-AR now expects the WebXR viewer + Scene Viewer fallback), then AND-FLR-XR-01 / AND-WAL-XR-01 on the Android phone.

@@ -14,7 +14,7 @@ Read and follow [`AGENTS.md`](./AGENTS.md); its constraints are authoritative. T
 - Make focused, minimal changes to typed React/Hono/Drizzle or converter code as appropriate.
 - Avoid adding Next.js, Tailwind, shadcn, unrequested frameworks or image-tracking SDKs.
 - Keep metadata/asset processing reproducible with deterministic fixtures.
-- Use the central runtime mapping: image Android=experimental WebXR; non-image Android=Scene Viewer; all iOS=Quick Look.
+- Use the central runtime mapping: image Android=experimental WebXR image tracking; floor/wall Android=WebXR hit-test for now (ADR-040; Scene Viewer as fallback); all iOS=Quick Look.
 - Preserve transparent PNG alpha for both `GLB` and `USDZ` conversion. Use separate tracking-image and display-image types.
 - Never claim native device output or AR tracking is verified without evidence.
 - Implement guarded feature detection, meaningful errors and landing-page fallbacks.

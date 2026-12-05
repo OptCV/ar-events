@@ -40,7 +40,7 @@ Layout: `apps/web` (SPA + deployable Worker config), `apps/api` (Hono API), `pac
 
 - iOS image / floor / wall -> appropriately anchored USDZ -> Quick Look.
 - Android image -> experimental browser WebXR image tracking; no fallback tracker SDK.
-- Android floor / wall -> Google Scene Viewer; wall requests `enable_vertical_placement=true`.
+- Android floor / wall -> WebXR hit-test viewer for now (ADR-040), Google Scene Viewer as fallback; Scene Viewer wall requests `enable_vertical_placement=true`.
 - A tracking target image and a displayed image-in-AR are different asset roles.
 - Image-to-AR generates **both GLB and USDZ**, preserving transparency.
 - Creator allows custom artifacts; exporter must map them to supported native features or visible landing-page fallbacks.

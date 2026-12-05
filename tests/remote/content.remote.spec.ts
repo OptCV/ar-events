@@ -266,7 +266,7 @@ test('REMOTE-BROWSER-LIBRARY: real browser over HTTPS renders private previews f
   await context.close();
 });
 
-test('REMOTE-VIEW-IN-AR: on HTTPS the page hands the signed files to Quick Look (iPhone) and Scene Viewer (Android, floor) (ADR-026)', async ({ browser }) => {
+test('REMOTE-VIEW-IN-AR: on HTTPS the page hands the signed files to Quick Look (iPhone); Android gets the WebXR floor viewer with Scene Viewer as fallback (ADR-026, ADR-040)', async ({ browser }) => {
   const ring = AssetListResponse.parse(await (await api.get('/api/assets')).json()).assets.find((a) => a.filename === 'ring.png')!;
   const anon = await pwRequest.newContext();
   const phones = {
@@ -279,7 +279,10 @@ test('REMOTE-VIEW-IN-AR: on HTTPS the page hands the signed files to Quick Look 
     // The test browser has no Quick Look; pretend rel="ar" is supported, as in Safari.
     if (os === 'ios') await page.addInitScript(() => { const s = DOMTokenList.prototype.supports; DOMTokenList.prototype.supports = function (t: string) { return t === 'ar' || s.call(this, t); }; });
     await page.goto(`/library/${ring.id}/ar-object`); // opened on the phone: the newest version is shown
-    const btn = page.getByRole('link', { name: 'View in AR' });
+    // Android (ADR-040): the WebXR floor viewer; this desktop-class test browser has no AR sessions, so it offers
+    // Scene Viewer as the fallback (HTTPS here, so the intent can be built).
+    if (os === 'android') await expect(page.getByTestId('xr-viewer')).toHaveAttribute('data-viewer', 'webxr-plane', { timeout: 20_000 });
+    const btn = os === 'ios' ? page.getByRole('link', { name: 'View in AR' }) : page.getByTestId('scene-viewer-fallback');
     await expect(btn).toBeVisible({ timeout: 20_000 });
     const href = (await btn.getAttribute('href'))!;
     let file: string;

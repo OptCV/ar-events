@@ -9,6 +9,7 @@ import {
   parseSceneViewerIntent,
   resolveRuntime,
 } from './index.ts';
+import { ANDROID_PLANE_VIEWER, OUTPUT_RUNTIMES, RUNTIMES, androidRuntime } from './runtime.ts';
 
 const base = {
   fileUrl: 'https://cdn.example.com/experiences/e1/revisions/r1/android/experience.glb',
@@ -103,8 +104,15 @@ describe('resolveRuntime (ADR-002 mapping)', () => {
     expect(resolveRuntime('floor', { os: 'ios' })).toEqual({ kind: 'native', runtime: 'ios_quicklook_floor' });
     expect(resolveRuntime('wall', { os: 'ios' })).toEqual({ kind: 'native', runtime: 'ios_quicklook_wall' });
     expect(resolveRuntime('image', { os: 'android' })).toEqual({ kind: 'native', runtime: 'android_webxr_image' });
-    expect(resolveRuntime('floor', { os: 'android' })).toEqual({ kind: 'native', runtime: 'android_scene_viewer_floor' });
-    expect(resolveRuntime('wall', { os: 'android' })).toEqual({ kind: 'native', runtime: 'android_scene_viewer_wall' });
+    // ADR-040: Android floor/wall use the WebXR plane viewer while ANDROID_PLANE_VIEWER is 'webxr'.
+    expect(ANDROID_PLANE_VIEWER).toBe('webxr');
+    expect(resolveRuntime('floor', { os: 'android' })).toEqual({ kind: 'native', runtime: 'android_webxr_floor' });
+    expect(resolveRuntime('wall', { os: 'android' })).toEqual({ kind: 'native', runtime: 'android_webxr_wall' });
+  });
+  it('output targets stay the six stored names; viewer runtimes add the WebXR plane viewers (ADR-040)', () => {
+    expect(OUTPUT_RUNTIMES).toHaveLength(6);
+    expect(RUNTIMES).toEqual([...OUTPUT_RUNTIMES, 'android_webxr_floor', 'android_webxr_wall']);
+    expect(androidRuntime('image')).toBe('android_webxr_image');
   });
   it('never falls back from Android image to Scene Viewer', () => {
     expect(resolveRuntime('image', { os: 'android', webxrImageTracking: false })).toEqual({

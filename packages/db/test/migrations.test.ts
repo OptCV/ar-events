@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
 import { generateDrizzleJson, generateMigration } from 'drizzle-kit/api';
 import { AssetRole } from '@ar-creator/schema';
-import { RUNTIMES } from '@ar-creator/platform-launch/runtime';
+import { OUTPUT_RUNTIMES } from '@ar-creator/platform-launch/runtime';
 import * as schema from '../src/schema/index.ts';
 import { EXPECTED_MIGRATION, checkDatabase } from '../src/health.ts';
 import { createTempDatabase, migrateDatabase } from './helpers.ts';
@@ -76,7 +76,7 @@ describe('migrations', () => {
     );
     const byName = Object.fromEntries(r.rows.map((x) => [x.typname, x.labels]));
     expect(byName.asset_role).toEqual([...AssetRole.options]);
-    expect(byName.runtime).toEqual([...RUNTIMES]);
+    expect(byName.runtime).toEqual([...OUTPUT_RUNTIMES]);
     expect(byName.placement_mode).toEqual(['image', 'floor', 'wall']);
   });
 });

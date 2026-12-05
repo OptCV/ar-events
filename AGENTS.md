@@ -16,7 +16,7 @@ This file governs automated and AI-assisted changes. It takes precedence over ge
 - Use **Hono on Cloudflare Workers**, **PostgreSQL + Drizzle + Hyperdrive**, **Cloudflare R2**, and durable async publishing through Workflows/Queues.
 - Isolate Python/OpenUSD conversion in a containerized, constrained processing service.
 - **Android image tracking: native experimental WebXR image/marker API only**. The browser flag may be required; never invent native support.
-- **Android floor and wall: Google Scene Viewer**, not WebXR; wall uses `enable_vertical_placement=true` where supported.
+- **Android floor and wall: WebXR hit-test viewer for now** (owner decision, ADR-040; one switch, `ANDROID_PLANE_VIEWER`), with Google Scene Viewer as the fallback when WebXR AR is unavailable; Scene Viewer wall uses `enable_vertical_placement=true`.
 - **iOS: AR Quick Look USDZ** for image/floor/wall with documented anchoring metadata.
 - **Image-to-AR** creates GLB and USDZ preserving original image alpha; target tracking image is a distinct role.
 - Scene Viewer must receive one **hosted, composed GLB**, not a browser `blob:` URL or transient JS-only scene.

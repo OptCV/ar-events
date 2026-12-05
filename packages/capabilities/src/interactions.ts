@@ -6,7 +6,7 @@
  * that runtime with a reason in `interactionIssues` — never silently dropped. Every link (web, email, phone) is always
  * on the experience page (PLATFORM_ROUTING.md: "Preserve all external links on landing page").
  */
-import type { Runtime } from '@ar-creator/platform-launch';
+import { androidRuntime, type Runtime } from '@ar-creator/platform-launch';
 import type { Action, DraftExperienceScene, PlacementMode, SceneNode } from '@ar-creator/schema';
 import type { Feature, Support } from './index.ts';
 
@@ -14,9 +14,9 @@ type Scene = Pick<DraftExperienceScene, 'placement' | 'nodes' | 'actions' | 'pri
 
 /** The two runtimes a placement publishes to (PLATFORM_ROUTING.md). */
 export const RUNTIMES_FOR: Record<PlacementMode, readonly [Runtime, Runtime]> = {
-  image: ['ios_quicklook_image', 'android_webxr_image'],
-  floor: ['ios_quicklook_floor', 'android_scene_viewer_floor'],
-  wall: ['ios_quicklook_wall', 'android_scene_viewer_wall'],
+  image: ['ios_quicklook_image', androidRuntime('image')],
+  floor: ['ios_quicklook_floor', androidRuntime('floor')],
+  wall: ['ios_quicklook_wall', androidRuntime('wall')],
 };
 
 export const RUNTIME_NAME: Record<Runtime, string> = {
@@ -26,6 +26,8 @@ export const RUNTIME_NAME: Record<Runtime, string> = {
   android_webxr_image: 'Android (image tracking, experimental)',
   android_scene_viewer_floor: 'Android (Scene Viewer)',
   android_scene_viewer_wall: 'Android (Scene Viewer)',
+  android_webxr_floor: 'Android (WebXR)',
+  android_webxr_wall: 'Android (WebXR)',
 };
 
 export type Surface = 'native-button' | 'overlay-button' | 'tap' | 'auto-play' | 'page';
@@ -56,7 +58,10 @@ export interface RuntimePlan {
 }
 
 const isLink = (a: Action): a is Extract<Action, { type: 'open-url' | 'mailto' | 'tel' }> => a.type === 'open-url' || a.type === 'mailto' || a.type === 'tel';
-const nativeViewer = (r: Runtime) => r !== 'android_webxr_image';
+/** Quick Look and Scene Viewer (closed native viewers) vs our own WebXR viewers. */
+const nativeViewer = (r: Runtime) => !r.startsWith('android_webxr_');
+/** Image tracking is behind a Chrome flag; plane hit-test and DOM overlay are shipped features (ADR-040). */
+const xrStatus = (r: Runtime): Support => (r === 'android_webxr_image' ? 'experimental' : 'verify');
 const viewerName = (r: Runtime) => (r.startsWith('ios_') ? 'Quick Look' : 'Scene Viewer');
 
 export function buttonLabel(a: Action): string {
@@ -83,7 +88,7 @@ export function planInteractions(scene: Scene, runtime: Runtime): RuntimePlan {
       ? { surface: 'native-button', status: 'verify', note: 'Quick Look’s banner button; the experience page opens the link when it is tapped.' }
       : native
         ? { surface: 'native-button', status: 'verify', note: 'Scene Viewer’s own link button.' }
-        : { surface: 'overlay-button', status: 'experimental', note: 'An on-screen button over the camera view (WebXR DOM overlay, where the browser supports it).' }
+        : { surface: 'overlay-button', status: xrStatus(runtime), note: 'An on-screen button over the camera view (WebXR DOM overlay, where the browser supports it).' }
     : null;
 
   const actions: ActionPlan[] = scene.actions.map((a) => {
@@ -91,14 +96,14 @@ export function planInteractions(scene: Scene, runtime: Runtime): RuntimePlan {
     const taps = tappers(a.id);
     if (a.id === primaryAction?.id && primaryRoute) routes.push(primaryRoute);
     if (isLink(a)) {
-      if (!native && a.id !== primaryAction?.id) routes.push({ surface: 'overlay-button', status: 'experimental', note: 'An on-screen button over the camera view, where the browser supports it.' });
-      if (!native && taps.length) routes.push({ surface: 'tap', status: 'experimental', note: `Tapping ${taps.map((n) => `“${label(n)}”`).join(', ')}.` });
+      if (!native && a.id !== primaryAction?.id) routes.push({ surface: 'overlay-button', status: xrStatus(runtime), note: 'An on-screen button over the camera view, where the browser supports it.' });
+      if (!native && taps.length) routes.push({ surface: 'tap', status: xrStatus(runtime), note: `Tapping ${taps.map((n) => `“${label(n)}”`).join(', ')}.` });
       routes.push({ surface: 'page', status: 'native', note: 'A button on the experience page.' });
       return { actionId: a.id, routes, unavailable: null };
     }
     // Behaviours run inside the AR view only.
     if (!native) {
-      if (taps.length) routes.push({ surface: 'tap', status: 'experimental', note: `Tapping ${taps.map((n) => `“${label(n)}”`).join(', ')}.` });
+      if (taps.length) routes.push({ surface: 'tap', status: xrStatus(runtime), note: `Tapping ${taps.map((n) => `“${label(n)}”`).join(', ')}.` });
       return { actionId: a.id, routes, unavailable: taps.length ? null : 'No object or hotspot runs it.' };
     }
     if (a.type === 'play-animation') {

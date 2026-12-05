@@ -10,7 +10,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { BUILD_ERRORS, MAX_BUILD_INPUT_BYTES, SCENE_GLB_VERSION, SCENE_USDZ_VERSION, type BuildErrorCode } from '@ar-creator/contracts';
 import { schema, type Database } from '@ar-creator/db';
-import type { Runtime } from '@ar-creator/platform-launch';
+import type { OutputRuntime, Runtime } from '@ar-creator/platform-launch';
 import { ExperienceScene, publishReadiness, type DraftExperienceScene, type PlacementMode } from '@ar-creator/schema';
 import type { ObjectStore } from '../assets/store.ts';
 import { UsdConversionRejected, UsdConverterUnavailable, type UsdConverter } from '../conversions/usd.ts';
@@ -37,7 +37,8 @@ export class BuildFailure extends Error {
 }
 
 export type Platform = 'ios' | 'android';
-export const runtimeFor = (platform: Platform, mode: PlacementMode): Runtime =>
+/** The build OUTPUT target (stored name). Android floor/wall: the composed GLB, shown by WebXR or Scene Viewer (ADR-040). */
+export const runtimeFor = (platform: Platform, mode: PlacementMode): OutputRuntime =>
   platform === 'ios' ? `ios_quicklook_${mode}` : mode === 'image' ? 'android_webxr_image' : `android_scene_viewer_${mode}`;
 export const platformOf = (runtime: string): Platform => (runtime.startsWith('ios_') ? 'ios' : 'android');
 

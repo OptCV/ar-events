@@ -2,12 +2,14 @@
 
 **Status:** planning assumptions requiring physical-device verification. Code mirror: `packages/capabilities` (keep in sync; ADR-007 vocabulary, six runtimes). No entry is device verified yet. Status codes: `native`, `compiled_visual`, `fallback_page`, `experimental`, `unsupported`, `verify`.
 
+> **ADR-040 (2026-12-05):** Android floor/wall now use the WebXR hit-test viewer (runtimes `android_webxr_floor|wall`) and take the **Android image WebXR** column for every feature except image recognition, with `experimental` read as `verify` (hit-test and DOM overlay are shipped Chrome features). The Scene Viewer column below applies to the fallback.
+
 | Element / behavior | iOS Quick Look | Android image WebXR | Android floor/wall Scene Viewer |
 |---|---|---|---|
 | 3D model | compatible USDZ geometry | Three.js GLB | composed GLB |
 | Target image recognition | image anchoring | experimental WebXR extension (pose acquisition + DOM overlay seen on 1 device, Chrome 157 — AND-IMG-01 PARTIAL; stays `experimental`) | **unsupported** |
-| Floor surface placement | plane anchoring | not selected in this product | Scene Viewer native |
-| Wall surface placement | vertical plane anchoring | not selected in this product | Scene Viewer with `enable_vertical_placement=true` |
+| Floor surface placement | plane anchoring | WebXR hit-test, horizontal (ADR-040, `verify`) | Scene Viewer native (fallback) |
+| Wall surface placement | vertical plane anchoring | WebXR hit-test, vertical (ADR-040, `verify`) | Scene Viewer with `enable_vertical_placement=true` (fallback) |
 | PNG-to-AR flat card | USD textured quad with alpha | GLB textured quad with alpha | GLB textured quad with alpha |
 | Semitransparency | USD opacity, verify on device | GLB `BLEND`, verify | GLB `BLEND`, verify |
 | Cutout silhouette geometry | compiled USD | compiled GLB | compiled GLB |
