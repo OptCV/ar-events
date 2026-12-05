@@ -2,6 +2,14 @@
 
 This changelog records actual specification and implementation changes. Do not claim features are shipped because they are listed in a prompt.
 
+## 2026-12-05 — iOS wall placement fix (local, ADR-041)
+
+### Fixed
+- iPhone wall experiences: content now lies flat against the wall, upright, instead of standing out of it. USDZ compiler `scene-usdz@0.2.0`; existing wall builds need "Build again" (and republishing if published). Device check pending.
+
+### Verified
+- Remote suite 23/23 on the dev edge with M21 and ADR-040 deployed (owner, 2026-12-05). Android WebXR wall placement works on the owner's phone (owner report).
+
 ## 2026-12-05 — Android floor/wall placement via WebXR (local, ADR-040)
 
 ### Changed

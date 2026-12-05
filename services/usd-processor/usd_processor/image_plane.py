@@ -6,7 +6,8 @@ physical size rounding, and UVs (USD st = (u, 1 - v) of the glTF UV). See IMAGE_
 Anchoring (Apple preliminary schemas, https://developer.apple.com/documentation/usd/preliminary-anchoringapi):
   image -> preliminary:anchoring:type = "image" + Preliminary_ReferenceImage (physicalWidth in CENTIMETERS)
   floor -> preliminary:anchoring:type = "plane", preliminary:planeAnchoring:alignment = "horizontal"
-  wall  -> preliminary:anchoring:type = "plane", preliminary:planeAnchoring:alignment = "vertical"
+  wall  -> preliminary:anchoring:type = "plane", preliminary:planeAnchoring:alignment = "vertical"; the mesh goes under
+           /Root/WallFrame, rotated -90° about X into ARKit's vertical-plane frame (ADR-041)
 Structural validity does NOT prove Quick Look detection or rendering; device tests are required.
 """
 
@@ -252,7 +253,11 @@ def _author_stage(path: Path, req: ImagePlaneRequest, w: float, h: float, tex: s
     mat.CreateSurfaceOutput().ConnectToSource(surf.ConnectableAPI(), "surface")
 
     # --- mesh
-    mesh = UsdGeom.Mesh.Define(stage, "/Root/ImageObject")
+    parent = "/Root"
+    if req.anchor == "wall":  # canonical wall frame → ARKit vertical-plane frame (ADR-041, same as scene/compose_usdz.py)
+        UsdGeom.Xform.Define(stage, "/Root/WallFrame").AddRotateXOp().Set(-90.0)
+        parent = "/Root/WallFrame"
+    mesh = UsdGeom.Mesh.Define(stage, f"{parent}/ImageObject")
     pts = quad_points(w, h, req.pivot, req.orientation)
     mesh.CreatePointsAttr(Vt.Vec3fArray([Gf.Vec3f(*p) for p in pts]))
     mesh.CreateFaceVertexCountsAttr(Vt.IntArray([3, 3]))

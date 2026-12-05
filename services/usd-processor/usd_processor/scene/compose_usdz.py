@@ -3,7 +3,8 @@
 Same input and node handling as compose_glb (ADR-032): visible nodes only, hierarchy and transforms as authored (the
 stage is +Y up, meters, like the canonical frame), built-ins from the same geometry and pictures. Anchoring per
 placement on the root prim (Apple preliminary schemas, as image_plane.py): image → reference image with physicalWidth
-in centimetres; floor → horizontal plane; wall → vertical plane. The package is made by OpenUSD's ARKit packager and
+in centimetres; floor → horizontal plane; wall → vertical plane, with the content under /Root/WallFrame turned from the
+canonical wall frame into ARKit's vertical-plane frame (ADR-041). The package is made by OpenUSD's ARKit packager and
 checked by validate.py. Structural validity does NOT prove Quick Look behaviour; device tests decide.
 """
 
@@ -26,7 +27,13 @@ from .gltf import GltfError, read_glb
 from .gltf_to_usd import UsdConvertError, convert_gltf, usd_name
 from .request import Node, SceneRequest
 
-SCENE_USDZ_VERSION = "scene-usdz@0.1.0"
+SCENE_USDZ_VERSION = "scene-usdz@0.2.0"
+
+# ADR-041: an ARKit/Quick Look vertical-plane anchor has +Y along the wall normal (out of the wall) and +Z pointing down
+# the wall; the canonical wall frame (ADR-005) has +Z out of the wall and +Y up. Rotating the content -90° about X maps
+# canonical +Z → anchor +Y (normal) and canonical +Y → anchor −Z (up). Device evidence: content stood out of the wall
+# without it (owner, iPhone, 2026-12-05).
+WALL_FRAME_ROTATE_X_DEG = -90.0
 
 
 class SceneUsdzError(Exception):
@@ -88,6 +95,13 @@ def _anchor(stage: Usd.Stage, root: Usd.Prim, req: SceneRequest, files: dict[str
     else:
         root.CreateAttribute("preliminary:anchoring:type", Sdf.ValueTypeNames.Token, variability=uniform).Set("plane")
         root.CreateAttribute("preliminary:planeAnchoring:alignment", Sdf.ValueTypeNames.Token, variability=uniform).Set("horizontal" if req.mode == "floor" else "vertical")
+
+
+def wall_frame(stage: Usd.Stage, parent: str = "/Root") -> Sdf.Path:
+    """The prim wall content goes under: canonical wall frame → ARKit vertical-plane anchor frame (ADR-041)."""
+    path = Sdf.Path(parent).AppendChild("WallFrame")
+    UsdGeom.Xform.Define(stage, path).AddRotateXOp().Set(WALL_FRAME_ROTATE_X_DEG)
+    return path
 
 
 def _xform(x: UsdGeom.Xformable, n: Node) -> None:
@@ -174,12 +188,13 @@ def compose_usdz(req: SceneRequest) -> tuple[bytes, UsdzResult]:
         stage.SetDefaultPrim(root)
         Usd.ModelAPI(root).SetKind("component")
         _anchor(stage, root, req, files)
+        top = wall_frame(stage) if req.mode == "wall" else Sdf.Path("/Root")
 
         paths: dict[str, Sdf.Path] = {}
-        taken: dict[str, set[str]] = {"/Root": {"ReferenceImage"}}
+        taken: dict[str, set[str]] = {"/Root": {"ReferenceImage", "WallFrame"}}
         for n in visible:
             parent = paths.get(n.parent_id) if n.parent_id else None
-            parent_path = parent or Sdf.Path("/Root")
+            parent_path = parent or top
             names = taken.setdefault(str(parent_path), set())
             path = parent_path.AppendChild(usd_name(n.id, names))
             paths[n.id] = path

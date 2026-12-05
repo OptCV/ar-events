@@ -170,6 +170,24 @@ def test_image_and_wall_anchoring(tmp_path):
     assert open_stage(wall, tmp_path)[0].GetDefaultPrim().GetAttribute("preliminary:planeAnchoring:alignment").Get() == "vertical"
 
 
+def test_wall_content_is_turned_into_the_arkit_vertical_plane_frame(tmp_path):
+    """ADR-041: canonical wall +Z (out of the wall) → anchor +Y (ARKit plane normal); canonical +Y (up) → anchor −Z."""
+    data, _ = compile_usdz([node("s", "primitive", shape="box")], {}, {"mode": "wall"})
+    stage, path = open_stage(data, tmp_path)
+    assert validate_usdz(str(path)).errors == []
+    frame = stage.GetPrimAtPath("/Root/WallFrame")
+    assert frame.IsValid() and wrapper(stage, "s").GetParent().GetPath() == frame.GetPath()
+    m = UsdGeom.Xformable(wrapper(stage, "s")).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+    assert tuple(m.TransformDir(Gf.Vec3d(0, 0, 1))) == pytest.approx((0, 1, 0), abs=1e-9)  # out of the wall
+    assert tuple(m.TransformDir(Gf.Vec3d(0, 1, 0))) == pytest.approx((0, 0, -1), abs=1e-9)  # up
+    assert tuple(m.TransformDir(Gf.Vec3d(1, 0, 0))) == pytest.approx((1, 0, 0), abs=1e-9)  # along the wall
+    for mode in ("floor", "image"):
+        files, placement = ({"t": TRACKING_PNG}, {"mode": "image", "trackingWidthMeters": 0.2, "trackingFile": "t"}) if mode == "image" else ({}, {"mode": "floor"})
+        other, _ = compile_usdz([node("s", "primitive", shape="box")], files, placement)
+        st, _ = open_stage(other, tmp_path)
+        assert not st.GetPrimAtPath("/Root/WallFrame").IsValid() and wrapper(st, "s").GetParent().GetPath() == "/Root"
+
+
 def test_deterministic_and_refusals():
     nodes = [node("m", "model", file="m"), node("t", "text", text="Same", style={"color": "#000000", "sizeMeters": 0.05})]
     a, _ = compile_usdz(nodes, {"m": model_glb(textured=True)})
@@ -210,6 +228,6 @@ def test_endpoint(tmp_path):
             raw = r.read()
         (n,) = struct.unpack(">I", raw[:4])
         meta = json.loads(raw[4 : 4 + n])
-        assert meta["ok"] and meta["anchor"] == "wall" and meta["compilerVersion"] == "scene-usdz@0.1.0" and raw[4 + n : 4 + n + 2] == b"PK"
+        assert meta["ok"] and meta["anchor"] == "wall" and meta["compilerVersion"] == "scene-usdz@0.2.0" and raw[4 + n : 4 + n + 2] == b"PK"
     finally:
         httpd.shutdown()

@@ -132,6 +132,13 @@ and section 4 passes on both or has a recorded budget decision. Everything else 
 4. Android floor/wall (Chrome): since ADR-040 the WebXR viewer — see "Android floor/wall (WebXR)" below. Scene Viewer is only the fallback.
 5. Record per case: device, OS, viewer, build id (in the URL), what was seen, screenshots.
 
+### iPhone wall (Quick Look, ADR-041) — IOS-WAL-02
+
+1. Build a wall scene again (compiler `scene-usdz@0.2.0`) and open the test link on the iPhone → **View in AR**.
+2. Point at a wall: the scene must lie **flat against the wall, upright**, its front (+Z in the editor) facing you — not standing out of the wall.
+3. If it is flush but **upside down**, record it: the fix is the one constant `WALL_FRAME_ROTATE_X_DEG` (−90 → +90), ADR-041.
+4. Record iOS version and device. PASS / FAIL / PARTIAL.
+
 ### Android floor/wall (WebXR hit-test, ADR-040) — AND-FLR-XR-01 / AND-WAL-XR-01
 
 1. Chrome on an ARCore phone, **no flags needed**. Open the test link (or the published page) of a **floor** build, check the three AR checks are ticked, tap **View in AR**.

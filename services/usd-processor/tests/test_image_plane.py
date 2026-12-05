@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from pxr import Usd, UsdGeom, UsdShade
+from pxr import Gf, Usd, UsdGeom, UsdShade
 
 from usd_processor.image_plane import (
     ConversionError,
@@ -129,6 +129,12 @@ def test_anchoring_metadata(tmp_path):
         assert "Preliminary_AnchoringAPI" in authored_api_schemas(root)
         assert root.GetAttribute("preliminary:anchoring:type").Get() == "plane"
         assert root.GetAttribute("preliminary:planeAnchoring:alignment").Get() == expected
+        # ADR-041: wall content sits under a -90° X turn into ARKit's vertical-plane frame (+Z out of the wall → +Y).
+        mesh = st.GetPrimAtPath("/Root/WallFrame/ImageObject" if anchor == "wall" else "/Root/ImageObject")
+        assert mesh.IsValid()
+        m = UsdGeom.Xformable(mesh).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+        expected_normal = (0, 1, 0) if anchor == "wall" else (0, 0, 1)
+        assert tuple(m.TransformDir(Gf.Vec3d(0, 0, 1))) == pytest.approx(expected_normal, abs=1e-9)
 
     req, _ = build(tmp_path, f, "image")
     stage = Usd.Stage.Open(str(req.out_usdz))

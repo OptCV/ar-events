@@ -354,3 +354,10 @@ Not available yet: lint (ESLint/Prettier not configured), DB migrations, `apps/w
 - Built: `PlaneViewer.tsx`, `placement.ts` (+ tests), `xrScene.ts` (shared with ImageViewer), viewer vs output runtimes (`RUNTIMES` / `OUTPUT_RUNTIMES`), plans and editor matrix, analytics names; docs AGENTS/CLAUDE/README/PLATFORM_ROUTING/CAPABILITIES/device checklist.
 - Verified locally: typecheck; Vitest 260; DB 48; integration 118; Playwright 106 (rerun after 7 transient DB failures following a Docker restart); check:bundle (plane viewer 316.5 kB lazy); deploy dry run. No migration.
 - **Unverified:** everything in AR on a phone (placement, orientation, stability, interactions). Next: owner deploys (includes M21) and runs the remote suite (REMOTE-VIEW-IN-AR now expects the WebXR viewer + Scene Viewer fallback), then AND-FLR-XR-01 / AND-WAL-XR-01 on the Android phone.
+
+## Session handoff — 2026-12-05 (32) / Claude Code — remote 23/23; iOS wall fix (ADR-041)
+
+- Owner deployed M21 + ADR-040 and ran the remote suite: **23/23** (REMOTE-VIEW-IN-AR with the WebXR viewer + Scene Viewer fallback, REMOTE-PUBLISH incl. 206). Owner: Android wall placement works; iPhone wall content not placed correctly on the surface.
+- Cause: ADR-005 hypothesis H1 was wrong — ARKit's vertical-plane anchor has +Y as the wall normal. Fix (ADR-041): wall content under `/Root/WallFrame` (rotateX −90°) in `scene/compose_usdz.py` and `image_plane.py`; `scene-usdz@0.2.0`.
+- Verified locally: usd:test 103 (new world-direction assertions); typecheck; Vitest 260; integration 118 (after restarting the local converter on the new image); Playwright builds.spec 10/10. No migration.
+- **Unverified:** the corrected orientation on an iPhone (IOS-WAL-02). Next: owner redeploys (Worker + converter image), builds the wall scene again, checks on the iPhone.

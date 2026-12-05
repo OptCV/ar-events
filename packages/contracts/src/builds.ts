@@ -5,7 +5,7 @@ import { z } from 'zod';
  * (Android) and one anchored USDZ (iPhone) — plus a short-lived public test link.
  */
 export const SCENE_GLB_VERSION = 'scene-glb@0.1.0';
-export const SCENE_USDZ_VERSION = 'scene-usdz@0.1.0';
+export const SCENE_USDZ_VERSION = 'scene-usdz@0.2.0';
 /** Builds compiling at once per user. */
 export const MAX_ACTIVE_BUILDS = 2;
 /** How long a test link works. */
