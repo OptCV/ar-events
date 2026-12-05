@@ -123,7 +123,7 @@ describe('scene compiler: anchored USDZ (ADR-033)', () => {
       'usdz',
     );
     expect(r.status, JSON.stringify(r.error)).toBe(200);
-    expect(r.meta).toMatchObject({ ok: true, anchor: 'image', compilerVersion: 'scene-usdz@0.2.0', nodeIds: ['ring', 'cube', 'title', 'card', 'ball'], warnings: ['Animations are not carried over to iPhone yet.'] });
+    expect(r.meta).toMatchObject({ ok: true, anchor: 'image', compilerVersion: 'scene-usdz@0.3.0', nodeIds: ['ring', 'cube', 'title', 'card', 'ball'], warnings: ['Animations are not carried over to iPhone yet.'] });
     expect(r.meta.openusdValidatorsRun).toBeGreaterThan(0);
     expect(r.meta.sha256).toBe(await sha256Hex(r.glb!));
     const entries = zipEntries(r.glb!);

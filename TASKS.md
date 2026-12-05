@@ -75,6 +75,7 @@ Plan and slice order: `ROADMAP.md` "Phase 1 plan".
 - [x] Redeploy dev with ADR-026 and run the remote suite (REMOTE-VIEW-IN-AR): 20/20.
 - [x] Android floor/wall via WebXR hit-test for now (owner, 2026-12-05; ADR-040). Owner: Android wall works; AND-FLR-XR-01 / AND-WAL-XR-01 checklist runs pending.
 - [x] iOS wall content stood out of the wall (owner report, 2026-12-05): USDZ wall content turned into ARKit's vertical-plane frame (ADR-041, `scene-usdz@0.2.0`). Device check IOS-WAL-02 pending.
+- [x] iOS image-anchored content not on the print (owner report, 2026-12-05): `physicalWidth` now in metres, as Quick Look on iOS 18+ reads it (ADR-042, `scene-usdz@0.3.0`). Device check IOS-IMG-02 pending. iOS ≤ 17 unsupported for image placement (revisit if needed).
 - [ ] **Deferred (owner, 2026-11-22; now only the fallback, ADR-040):** Scene Viewer does not open on the owner's Android phone; owner believes it is a recently known Scene Viewer bug. Later: collect the symptom, retry with the cross-origin headers (`8e15feb`), compare with modelviewer.dev's AR example on the same phone.
 - [ ] Run the Phase 2 device checklist on one iPhone and one ARCore Android phone (gate).
 - [x] Colour profiles: convert non-sRGB ICC to sRGB when preparing textures. *(P7 M21, ADR-039: detection in the API, LittleCMS conversion in `texture@0.2.0`)*

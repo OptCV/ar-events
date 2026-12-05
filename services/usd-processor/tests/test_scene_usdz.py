@@ -161,7 +161,7 @@ def test_image_and_wall_anchoring(tmp_path):
     root = stage.GetDefaultPrim()
     assert root.GetAttribute("preliminary:anchoring:type").Get() == "image"
     ref = stage.GetPrimAtPath(root.GetRelationship("preliminary:imageAnchoring:referenceImage").GetTargets()[0])
-    assert ref.GetTypeName() == "Preliminary_ReferenceImage" and ref.GetAttribute("physicalWidth").Get() == 20.0  # centimetres
+    assert ref.GetTypeName() == "Preliminary_ReferenceImage" and ref.GetAttribute("physicalWidth").Get() == 0.2  # metres (ADR-042)
     z = zipfile.ZipFile(io.BytesIO(data))
     assert z.read(next(n for n in z.namelist() if n.endswith("tracking_target.png"))) == TRACKING_PNG and res.anchor == "image"
     with pytest.raises(SceneUsdzError, match="tracking image"):
@@ -228,6 +228,6 @@ def test_endpoint(tmp_path):
             raw = r.read()
         (n,) = struct.unpack(">I", raw[:4])
         meta = json.loads(raw[4 : 4 + n])
-        assert meta["ok"] and meta["anchor"] == "wall" and meta["compilerVersion"] == "scene-usdz@0.2.0" and raw[4 + n : 4 + n + 2] == b"PK"
+        assert meta["ok"] and meta["anchor"] == "wall" and meta["compilerVersion"] == "scene-usdz@0.3.0" and raw[4 + n : 4 + n + 2] == b"PK"
     finally:
         httpd.shutdown()

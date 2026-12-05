@@ -2,6 +2,11 @@
 
 This changelog records actual specification and implementation changes. Do not claim features are shipped because they are listed in a prompt.
 
+## 2026-12-05 — iOS image placement fix (local, ADR-042)
+
+### Fixed
+- iPhone image experiences: content now sits on the printed tracking image. The USDZ gave the print's width in centimetres, which Quick Look on iOS 18+ reads as metres (so it took a 20 cm print for 20 m). Compiler `scene-usdz@0.3.0`; existing image builds need "Build again" (and republishing). iOS 17 and older are no longer supported for image placement. Device check pending.
+
 ## 2026-12-05 — iOS wall placement fix (local, ADR-041)
 
 ### Fixed

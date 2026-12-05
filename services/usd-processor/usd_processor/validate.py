@@ -169,8 +169,10 @@ def _check_anchoring(stage: Usd.Stage, path: str, rep: ValidationReport) -> None
             img = ref.GetAttribute("image").Get()
             if not img or not _asset_in_package(img, names):
                 rep.errors.append("anchoring: reference image asset missing from package")
-            width_cm = ref.GetAttribute("physicalWidth").Get()
-            if not width_cm or width_cm <= 0:
-                rep.errors.append("anchoring: physicalWidth (cm) must be > 0")
+            width_m = ref.GetAttribute("physicalWidth").Get()  # metres (ADR-042)
+            if not width_m or width_m <= 0:
+                rep.errors.append("anchoring: physicalWidth (m) must be > 0")
+            elif width_m > 5.0:
+                rep.errors.append(f"anchoring: physicalWidth {width_m} is over 5 m — written in centimetres? (ADR-042: metres)")
         else:
             rep.errors.append(f"anchoring: unknown type {typ!r}")

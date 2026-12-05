@@ -132,6 +132,13 @@ and section 4 passes on both or has a recorded budget decision. Everything else 
 4. Android floor/wall (Chrome): since ADR-040 the WebXR viewer — see "Android floor/wall (WebXR)" below. Scene Viewer is only the fallback.
 5. Record per case: device, OS, viewer, build id (in the URL), what was seen, screenshots.
 
+### iPhone image (Quick Look, ADR-042) — IOS-IMG-02
+
+1. On iOS 18 or later, build an image scene again (compiler `scene-usdz@0.3.0`), print the tracking image at the size the page shows, open the test link → **View in AR**.
+2. Point at the print: the content must appear **on the print**, at the editor's size and position relative to the image (top of the image = −Z in the editor), and follow it when the print moves.
+3. If it is right in place but turned, record by how much (90°/180°, which axis) — orientation would then need its own correction.
+4. Record iOS version and device. PASS / FAIL / PARTIAL.
+
 ### iPhone wall (Quick Look, ADR-041) — IOS-WAL-02
 
 1. Build a wall scene again (compiler `scene-usdz@0.2.0`) and open the test link on the iPhone → **View in AR**.

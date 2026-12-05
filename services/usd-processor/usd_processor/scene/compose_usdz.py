@@ -3,7 +3,7 @@
 Same input and node handling as compose_glb (ADR-032): visible nodes only, hierarchy and transforms as authored (the
 stage is +Y up, meters, like the canonical frame), built-ins from the same geometry and pictures. Anchoring per
 placement on the root prim (Apple preliminary schemas, as image_plane.py): image → reference image with physicalWidth
-in centimetres; floor → horizontal plane; wall → vertical plane, with the content under /Root/WallFrame turned from the
+in metres (ADR-042); floor → horizontal plane; wall → vertical plane, with the content under /Root/WallFrame turned from the
 canonical wall frame into ARKit's vertical-plane frame (ADR-041). The package is made by OpenUSD's ARKit packager and
 checked by validate.py. Structural validity does NOT prove Quick Look behaviour; device tests decide.
 """
@@ -27,7 +27,7 @@ from .gltf import GltfError, read_glb
 from .gltf_to_usd import UsdConvertError, convert_gltf, usd_name
 from .request import Node, SceneRequest
 
-SCENE_USDZ_VERSION = "scene-usdz@0.2.0"
+SCENE_USDZ_VERSION = "scene-usdz@0.3.0"
 
 # ADR-041: an ARKit/Quick Look vertical-plane anchor has +Y along the wall normal (out of the wall) and +Z pointing down
 # the wall; the canonical wall frame (ADR-005) has +Z out of the wall and +Y up. Rotating the content -90° about X maps
@@ -89,8 +89,9 @@ def _anchor(stage: Usd.Stage, root: Usd.Prim, req: SceneRequest, files: dict[str
         root.CreateAttribute("preliminary:anchoring:type", Sdf.ValueTypeNames.Token, variability=uniform).Set("image")
         ref = stage.DefinePrim("/Root/ReferenceImage", "Preliminary_ReferenceImage")
         ref.CreateAttribute("image", Sdf.ValueTypeNames.Asset, variability=uniform).Set(Sdf.AssetPath(name))
-        # The scene stores meters; Apple's physicalWidth is centimetres.
-        ref.CreateAttribute("physicalWidth", Sdf.ValueTypeNames.Double, variability=uniform).Set(round(float(req.tracking_width_m) * 100.0, 4))
+        # ADR-042: Apple documents physicalWidth in centimetres, but Quick Look on iOS 18+ reads it in metres (Apple
+        # FB16119331). The scene stores metres, so it is written unchanged.
+        ref.CreateAttribute("physicalWidth", Sdf.ValueTypeNames.Double, variability=uniform).Set(round(float(req.tracking_width_m), 6))
         root.CreateRelationship("preliminary:imageAnchoring:referenceImage", custom=False).SetTargets([ref.GetPath()])
     else:
         root.CreateAttribute("preliminary:anchoring:type", Sdf.ValueTypeNames.Token, variability=uniform).Set("plane")

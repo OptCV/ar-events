@@ -4,7 +4,7 @@ Mirrors packages/image-to-ar (GLB) geometry exactly: same quad corners, pivot, o
 physical size rounding, and UVs (USD st = (u, 1 - v) of the glTF UV). See IMAGE_TO_AR.md.
 
 Anchoring (Apple preliminary schemas, https://developer.apple.com/documentation/usd/preliminary-anchoringapi):
-  image -> preliminary:anchoring:type = "image" + Preliminary_ReferenceImage (physicalWidth in CENTIMETERS)
+  image -> preliminary:anchoring:type = "image" + Preliminary_ReferenceImage (physicalWidth in METRES: iOS 18+, ADR-042)
   floor -> preliminary:anchoring:type = "plane", preliminary:planeAnchoring:alignment = "horizontal"
   wall  -> preliminary:anchoring:type = "plane", preliminary:planeAnchoring:alignment = "vertical"; the mesh goes under
            /Root/WallFrame, rotated -90° about X into ARKit's vertical-plane frame (ADR-041)
@@ -216,9 +216,9 @@ def _author_stage(path: Path, req: ImagePlaneRequest, w: float, h: float, tex: s
             root.CreateAttribute("preliminary:anchoring:type", Sdf.ValueTypeNames.Token, variability=Sdf.VariabilityUniform).Set("image")
             ref = stage.DefinePrim("/Root/ReferenceImage", "Preliminary_ReferenceImage")
             ref.CreateAttribute("image", Sdf.ValueTypeNames.Asset, variability=Sdf.VariabilityUniform).Set(Sdf.AssetPath(target))
-            # DB stores meters; Apple physicalWidth is centimeters.
+            # ADR-042: Quick Look on iOS 18+ reads physicalWidth in metres (Apple FB16119331), not the documented cm.
             ref.CreateAttribute("physicalWidth", Sdf.ValueTypeNames.Double, variability=Sdf.VariabilityUniform).Set(
-                round(req.tracking_width_m * 100.0, 4)  # type: ignore[operator]
+                round(req.tracking_width_m, 6)  # type: ignore[arg-type]
             )
             root.CreateRelationship("preliminary:imageAnchoring:referenceImage", custom=False).SetTargets([ref.GetPath()])
         else:

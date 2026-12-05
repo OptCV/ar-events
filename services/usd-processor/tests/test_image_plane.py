@@ -143,8 +143,8 @@ def test_anchoring_metadata(tmp_path):
     (target,) = root.GetRelationship("preliminary:imageAnchoring:referenceImage").GetTargets()
     ref = stage.GetPrimAtPath(target)
     assert ref.GetTypeName() == "Preliminary_ReferenceImage"
-    # DB meters -> Apple centimeters
-    assert ref.GetAttribute("physicalWidth").Get() == pytest.approx(20.0)
+    # ADR-042: metres, as Quick Look on iOS 18+ reads it (not the documented centimetres)
+    assert ref.GetAttribute("physicalWidth").Get() == pytest.approx(0.2)
 
     req, _ = build(tmp_path, f, "none")
     st = Usd.Stage.Open(str(req.out_usdz))
@@ -232,6 +232,12 @@ def test_validator_detects_broken_anchoring(tmp_path):
     assert UsdUtils.CreateNewARKitUsdzPackage(Sdf.AssetPath(str(work / "scene.usdc")), str(out))
     rep = validate_usdz(str(out))
     assert any("physicalWidth" in e for e in rep.errors), rep.errors
+    # ADR-042: a width in centimetres (e.g. 20 for a 20 cm print) is refused, so the unit cannot regress silently.
+    ref.GetAttribute("physicalWidth").Set(20.0)
+    layer.Save()
+    out_cm = tmp_path / "centimetre_anchor.usdz"
+    assert UsdUtils.CreateNewARKitUsdzPackage(Sdf.AssetPath(str(work / "scene.usdc")), str(out_cm))
+    assert any("centimetres" in e for e in validate_usdz(str(out_cm)).errors)
 
 
 def test_reproducible_across_time(tmp_path):

@@ -360,4 +360,7 @@ Not available yet: lint (ESLint/Prettier not configured), DB migrations, `apps/w
 - Owner deployed M21 + ADR-040 and ran the remote suite: **23/23** (REMOTE-VIEW-IN-AR with the WebXR viewer + Scene Viewer fallback, REMOTE-PUBLISH incl. 206). Owner: Android wall placement works; iPhone wall content not placed correctly on the surface.
 - Cause: ADR-005 hypothesis H1 was wrong — ARKit's vertical-plane anchor has +Y as the wall normal. Fix (ADR-041): wall content under `/Root/WallFrame` (rotateX −90°) in `scene/compose_usdz.py` and `image_plane.py`; `scene-usdz@0.2.0`.
 - Verified locally: usd:test 103 (new world-direction assertions); typecheck; Vitest 260; integration 118 (after restarting the local converter on the new image); Playwright builds.spec 10/10. No migration.
-- **Unverified:** the corrected orientation on an iPhone (IOS-WAL-02). Next: owner redeploys (Worker + converter image), builds the wall scene again, checks on the iPhone.
+- **Unverified:** the corrected orientation on an iPhone (IOS-WAL-02).
+- Owner also reported iPhone image-anchored content not on the print (Android fine). Cause: Quick Look on iOS 18+ reads `physicalWidth` in metres (Apple FB16119331, seen in Needle Engine's exporter), we wrote centimetres. Fix ADR-042: metres in both compilers, validator refuses > 5 m; `scene-usdz@0.3.0`. No orientation change (Needle applies none; ARKit image frame = canonical).
+- Verified locally: usd:test 103; typecheck; Vitest 260; integration 118. No migration.
+- Next: owner redeploys (Worker + converter image), builds the wall and image scenes again, checks IOS-WAL-02 and IOS-IMG-02 on iOS 18+.
